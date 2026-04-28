@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Carbon Emission Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #74ebd5, #ACB6E5);
+            margin: 0;
+        }
+
+        h2, h3 {
+            text-align: center;
+            color: #333;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 20px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.2);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        input {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        .buttons {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .predict-btn { background: #4CAF50; }
+        .history-btn { background: #2196F3; }
+        .download-btn { background: #FF9800; }
+
+        .card {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+
+        .chart-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        canvas {
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+        #myChart, #pieChart {
+            width: 100% !important;
+            height: 300px !important;
+        }
+
+        #trendChart {
+            width: 100% !important;
+            height: 350px !important;
+        }
+
+        /* 🔥 CARBON METER */
+        .meter {
+            width: 100%;
+            height: 25px;
+            background: #ddd;
+            border-radius: 20px;
+            margin-top: 10px;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    font-size: 15px;
+    text-align: center;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+th {
+    background: #2e7d32;
+    color: white;
+    font-weight: bold;
+}
+
+td {
+    height: 40px;
+}
+
+tr:hover {
+    background-color: #f1f1f1;
+}
+
+/* 🔥 BADGE STYLE (ADD HERE) */
+.badge {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    color: white;
+}
+
+/* Optional color classes */
+.low { background: #4CAF50; }       /* green */
+.medium { background: #FF9800; }    /* orange */
+.high { background: #f44336; }      /* red */  
+
+</style>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🌍 Carbon Emission Dashboard</h2>
+
+    <!-- INPUT -->
+    <div class="input-grid">
+        <input id="electricity" placeholder="Electricity (kWh)">
+        <input id="gas" placeholder="Gas Usage">
+        <input id="travel" placeholder="Travel Distance">
+        <input id="family_members" placeholder="Family Members">
+        <input id="industry_fuel" placeholder="Industry Fuel">
+        <input id="machine_hours" placeholder="Machine Hours">
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="buttons">
+        <button class="predict-btn" onclick="predict()">Predict</button>
+        <button class="history-btn" onclick="loadHistory()">History</button>
+        <button class="download-btn" onclick="downloadReport()">Download</button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="card">
+        <h3>📊 Prediction Result</h3>
+        <div id="result"></div>
+
+        <!-- 🔥 CARBON METER -->
+        <div class="meter">
+            <div id="meterFill" class="meter-fill"></div>
+        </div>
+    </div>
+
+    <!-- COMPARISON -->
+    <div class="card">
+        <h3>⚖️ Home vs Industry</h3>
+        <div id="comparison"></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="card">
+        <h3>📈 Analytics Dashboard</h3>
+        <div class="chart-container">
+            <canvas id="myChart"></canvas>
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+    <!-- TREND -->
+    <div class="card">
+        <h3>📉 Emission Trend</h3>
+        <canvas id="trendChart"></canvas>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="card">
+        <h3>📋 History</h3>
+        <div id="history"></div>
+    </div>
+</div>
+
+<script>
+let chart, pieChart, trendChart;
+
+// ✅ PREDICT
+async function predict() {
+    const electricity = document.getElementById("electricity").value;
+    const gas = document.getElementById("gas").value;
+    const travel = document.getElementById("travel").value;
+    const family_members = document.getElementById("family_members").value;
+    const industry_fuel = document.getElementById("industry_fuel").value;
+    const machine_hours = document.getElementById("machine_hours").value;
+
+    const url = `http://127.0.0.1:8000/predict?electricity=${electricity}&gas=${gas}&travel=${travel}&family_members=${family_members}&industry_fuel=${industry_fuel}&machine_hours=${machine_hours}`;
+
+    const response = await fetch(url, { method: "POST" });
+    const result = await response.json();
+
+    let output = `Carbon Emission: ${result.carbon_emission}\n\n💡 Suggestions:\n`;
+    result.suggestions.forEach(s => {
+        output += "• " + s + "\n";
+    });
+
+    document.getElementById("result").innerText = output;
+
+    // 🔥 CARBON METER
+    let meter = document.getElementById("meterFill");
+    let value = result.carbon_emission;
+
+    if (value < 200) {
+        meter.style.width = "33%";
+        meter.style.background = "green";
+        meter.innerText = "LOW";
+    } else if (value < 400) {
+        meter.style.width = "66%";
+        meter.style.background = "orange";
+        meter.innerText = "MEDIUM";
+    } else {
+        meter.style.width = "100%";
+        meter.style.background = "red";
+        meter.innerText = "HIGH";
+    }
+
+    const home = Number(electricity) + Number(gas) + Number(travel);
+    const industry = Number(industry_fuel) + Number(machine_hours);
+
+    document.getElementById("comparison").innerText =
+        `🏠 Home: ${home} | 🏭 Industry: ${industry}`;
+
+    showChart(home, industry);
+    showPieChart(home, industry);
+}
+
+// BAR
+function showChart(home, industry) {
+    if (chart) chart.destroy();
+    chart = new Chart(document.getElementById('myChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Home', 'Industry'],
+            datasets: [{ data: [home, industry] }]
+        }
+    });
+}
+
+// PIE
+function showPieChart(home, industry) {
+    if (pieChart) pieChart.destroy();
+    pieChart = new Chart(document.getElementById('pieChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Home', 'Industry'],
+            datasets: [{ data: [home, industry] }]
+        }
+    });
+}
+
+// HISTORY + TREND (FINAL)
+async function loadHistory() {
+    const res = await fetch("http://127.0.0.1:8000/history");
+    const data = await res.json();
+
+    let table = `
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Carbon</th>
+            </tr>
+    `;
+
+    let labels = [], values = [];
+
+    data.history.forEach(item => {
+
+        let color = "";
+        let badgeClass = "";
+        let status = "";
+
+        if (item.carbon_emission < 200) {
+            color = "#e8f5e9";       // light green row
+            badgeClass = "low";
+            status = "Low";
+        } else if (item.carbon_emission < 400) {
+            color = "#fffde7";       // light yellow row
+            badgeClass = "medium";
+            status = "Moderate";
+        } else {
+            color = "#ffebee";       // light red row
+            badgeClass = "high";
+            status = "High";
+        }
+
+        table += `
+            <tr style="background:${color}">
+                <td>${item.id}</td>
+                <td>
+                    <b>${item.carbon_emission}</b>
+                    <span class="badge ${badgeClass}">${status}</span>
+                </td>
+            </tr>
+        `;
+
+        labels.push(item.id);
+        values.push(item.carbon_emission);
+    });
+
+    table += "</table>";
+
+    document.getElementById("history").innerHTML = table;
+
+    // 📈 Trend chart
+    showTrend(labels, values);
+}
+
+// TREND
+function showTrend(labels, values) {
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Trend',
+                data: values,
+                fill: false
+            }]
+        }
+    });
+}
+
+// DOWNLOAD
+function downloadReport() {
+    window.open("http://127.0.0.1:8000/download");
+}
+</script>
+
+</body>
+</html>
