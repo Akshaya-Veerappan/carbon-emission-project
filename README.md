@@ -22,33 +22,13 @@ This project predicts carbon emissions based on user inputs like electricity, ga
 * Frontend: HTML, CSS, JavaScript
 * Database: MySQL
 * ML Model: Pickle
-* Hosting: AWS EC2
-
----
-
-## ⚙️ Setup Instructions
-
-### Backend
-
-```bash
-cd backend
-source ../venv/bin/activate
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-### Frontend
-
-```bash
-cd frontend
-python3 -m http.server 5500
-```
 
 ---
 
 ## 🌐 Live Demo
 
-Frontend: http://100.30.205.192:5500
-API: http://100.30.205.192:8000
+Frontend: http://127.0.0.1:5500/source/frontend/index.html
+API: http://127.0.0.1:8000/
 
 ---
 
