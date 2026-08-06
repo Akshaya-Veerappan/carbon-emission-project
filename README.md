@@ -27,8 +27,7 @@ This project predicts carbon emissions based on user inputs like electricity, ga
 
 ## 🌐 Live Demo
 
-Frontend: http://127.0.0.1:5500/source/frontend/index.html
-API: http://127.0.0.1:8000/
+http://127.0.0.1:5500/source/frontend/index.html
 
 ---
 
